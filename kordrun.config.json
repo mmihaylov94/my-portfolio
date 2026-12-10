@@ -1,0 +1,89 @@
+{
+  "schema_version": 3,
+  "project": {
+    "id": "my-portfolio",
+    "name": "My Portfolio"
+  },
+  "repository": {
+    "host": "github",
+    "slug": "mmihaylov94/my-portfolio",
+    "default_branch": "main",
+    "remote": "origin"
+  },
+  "tasks": {
+    "root": "docs/tasks",
+    "scratch_dir": ".kordrun"
+  },
+  "commands": {
+    "web-tests": {
+      "platforms": {
+        "linux": {
+          "argv": [
+            "npm",
+            "test"
+          ]
+        },
+        "windows": {
+          "argv": [
+            "npm.cmd",
+            "test"
+          ]
+        }
+      }
+    },
+    "api-tests": {
+      "cwd": "api",
+      "platforms": {
+        "linux": {
+          "argv": [
+            "npm",
+            "test"
+          ]
+        },
+        "windows": {
+          "argv": [
+            "npm.cmd",
+            "test"
+          ]
+        }
+      }
+    }
+  },
+  "verification": {
+    "rules": [
+      {
+        "id": "web",
+        "applies_when": "Site source or tests",
+        "commands": [
+          "web-tests"
+        ]
+      },
+      {
+        "id": "api",
+        "applies_when": "API source or tests",
+        "commands": [
+          "api-tests"
+        ]
+      },
+      {
+        "id": "prose",
+        "applies_when": "Prose-only changes",
+        "commands": []
+      }
+    ]
+  },
+  "docs": [
+    {
+      "path": "CLAUDE.md",
+      "when": "always"
+    },
+    {
+      "path": "README.md",
+      "when": "always"
+    }
+  ],
+  "audit": {
+    "storage": "central",
+    "summary": false
+  }
+}
