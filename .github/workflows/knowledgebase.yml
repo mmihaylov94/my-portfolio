@@ -8,22 +8,38 @@ name: knowledgebase
 # So they are validated where they are written, at the moment they are written.
 
 on:
-  push:
-    paths:
-      - "knowledgebase/**"
-      - ".github/workflows/knowledgebase.yml"
-  pull_request:
-    paths:
-      - "knowledgebase/**"
-      - ".github/workflows/knowledgebase.yml"
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect knowledgebase changes
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA...$HEAD_SHA" -- knowledgebase/ .github/workflows/knowledgebase.yml; then
+            echo "validate=false" >> "$GITHUB_OUTPUT"
+          else
+            result=$?
+            if [ "$result" -ne 1 ]; then
+              exit "$result"
+            fi
+            echo "validate=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # The checker is a command in the ingestion project, not a script kept here.
       # That is deliberate: it calls the same parser the pipeline runs, so
@@ -35,6 +51,7 @@ jobs:
       # repository free of a second toolchain, and pins the check to the exact
       # build that runs in production.
       - name: Validate articles
+        if: steps.changes.outputs.validate == 'true'
         run: |
           docker run --rm \
             -v "${{ github.workspace }}/knowledgebase:/kb:ro" \

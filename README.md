@@ -151,7 +151,7 @@ docker compose pull
 docker compose up -d
 ```
 
-**CI/CD** – GitHub Actions build and push both images, each only after its checks pass. Add these **repository secrets** for the frontend build:
+**CI/CD** – Pull requests to `main` must pass `Portfolio checks`. Once merged, GitHub Actions builds and publishes each affected image. Deployment is manual. Add this repository secret for the frontend build:
 
 | Secret | Required | Description |
 |--------|----------|-------------|
