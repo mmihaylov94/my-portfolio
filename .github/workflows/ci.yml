@@ -1,7 +1,16 @@
 name: ci
 
 on:
-  push:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-ci-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   ci:
@@ -11,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install Node
         uses: actions/setup-node@v4
@@ -42,6 +53,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # Keep in step with api/Dockerfile's base image.
       - name: Install Node
@@ -56,3 +69,26 @@ jobs:
 
       - name: Test
         run: npm test
+
+  knowledgebase:
+    uses: ./.github/workflows/knowledgebase.yml
+
+  required:
+    name: Portfolio checks
+    if: always()
+    needs: [ci, api, knowledgebase]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    env:
+      CI_RESULT: ${{ needs.ci.result }}
+      API_RESULT: ${{ needs.api.result }}
+      KNOWLEDGEBASE_RESULT: ${{ needs.knowledgebase.result }}
+    steps:
+      - name: Require each validation job to pass
+        run: |
+          for result in "$CI_RESULT" "$API_RESULT" "$KNOWLEDGEBASE_RESULT"; do
+            if [ "$result" != success ]; then
+              echo "::error::A validation job ended with $result"
+              exit 1
+            fi
+          done
